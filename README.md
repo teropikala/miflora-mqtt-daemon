@@ -176,6 +176,37 @@ It can be worth deleting any redundant images after building a new image:
 docker image prune 
 ```
 
+## Troubleshooting Bluetooth
+
+The daemon reads sensors through `gatttool` (from BlueZ). If a sensor fails, the daemon logs only `Exit read_ble, no data`, because the underlying `gatttool` error text is not passed on. Run `gatttool` by hand to see the real error:
+
+```shell
+gatttool --device=C4:7C:8D:6D:97:B6 --addr-type=public --char-read -a 0x0038 --adapter=hci0; echo "exit=$?"
+```
+
+A working sensor prints `Characteristic value/descriptor: ...` and exits with `0`. Common failures:
+
+* **`connect to <MAC>: No route to host (113)`**: the Bluetooth adapter cannot reach the sensor. Check the adapter first, then the sensor's distance and battery.
+* **`bluetoothctl scan on` fails with `org.bluez.Error.NotReady`**: the adapter is down. Check it with `hciconfig hci0`, which should show `UP RUNNING`.
+
+To bring the adapter up on a Raspberry Pi:
+
+```shell
+sudo rfkill unblock bluetooth
+sudo systemctl start bluetooth
+sudo hciconfig hci0 up
+```
+
+If the adapter is down again after a reboot, check that `bluetooth.service` is enabled (`systemctl is-enabled bluetooth`) and that `rfkill list` shows no block.
+
+A short scan can miss a sensor that advertises only occasionally. A longer scan, with the sensor close to the adapter, is more reliable:
+
+```shell
+sudo bluetoothctl --timeout 60 scan on | grep -i C4:7C:8D:6D:97:B6
+```
+
+Once `gatttool` reads the sensor by hand, the daemon should read it too.
+
 ## Integration
 
 In the "mqtt-json" reporting mode, data will be published to the MQTT broker topic "`miflora/sensorname`" (e.g. `miflora/petunia`).
