@@ -4,18 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A single-file Python 3 daemon (`miflora-mqtt-daemon.py`) that polls Xiaomi Mi Flora BLE plant sensors and publishes readings to an MQTT broker, or prints them as JSON, in one of several "reporting methods" (Home Assistant discovery, Homie, mqtt-smarthome, Gladys, ThingsBoard, Wiren Board, plain mqtt-json, stdout json).
+A single-file Python 3 (3.13) daemon (`miflora-mqtt-daemon.py`) that polls Xiaomi Mi Flora BLE plant sensors and publishes readings to an MQTT broker, or prints them as JSON, in one of several "reporting methods" (Home Assistant discovery, Homie, mqtt-smarthome, Gladys, ThingsBoard, Wiren Board, plain mqtt-json, stdout json).
 
 ## Commands
 
-There is no build step, no test suite, and no linter configured. Dependencies are pinned in `requirements.txt` (`miflora`, `bluepy`, `btlewrap`, `paho-mqtt==1.4.0`, `sdnotify`, `colorama`, `Unidecode`).
+There is no build step, no test suite, and no linter configured. Dependencies are pinned in `requirements.txt` and target Python 3.13. There is no bluepy dependency any more: it failed to build on 3.13, so BLE access goes through `btlewrap`'s `GatttoolBackend`.
 
 - Syntax check: `python3 -m py_compile miflora-mqtt-daemon.py`
 - Run once (non-daemon behaviour is set in config, default is daemon mode): `python3 miflora-mqtt-daemon.py --config_dir <dir containing config.ini>`
 - Docker build and run: `docker build -t miflora-mqtt-daemon .` then `docker run -it -v $(pwd):/config miflora-mqtt-daemon` (the image's CMD passes `--config_dir /config`)
 - Sensor discovery, on Linux only: `sudo hcitool lescan`
 
-Runtime needs Linux with BlueZ (the script uses the `bluepy` backend; `GatttoolBackend` is imported but unused, and the README's `gatttool` check is only a setup sanity test). On macOS the script will not be able to reach any sensor, so only the config/MQTT paths can be exercised there. A real run needs a Mi Flora sensor in range and an MQTT broker.
+Runtime needs Linux with BlueZ, because `GatttoolBackend` shells out to the `gatttool` binary. On macOS the script will not be able to reach any sensor (it logs `gatttool not found`), so only the config, MQTT and announcement paths can be exercised there. A local `mosquitto` broker is useful for that. A real run needs a Mi Flora sensor in range and an MQTT broker.
 
 `config.ini` is not tracked. Copy `config.ini.dist` to `config.ini` to run it locally, and never commit a real `config.ini`, since it holds broker credentials.
 

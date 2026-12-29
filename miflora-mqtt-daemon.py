@@ -13,9 +13,9 @@ from colorama import Fore, Back, Style
 from configparser import ConfigParser
 from unidecode import unidecode
 from miflora.miflora_poller import MiFloraPoller, MI_BATTERY, MI_CONDUCTIVITY, MI_LIGHT, MI_MOISTURE, MI_TEMPERATURE
-from btlewrap import BluepyBackend, GatttoolBackend, BluetoothBackendException
-from bluepy.btle import BTLEException
+from btlewrap import GatttoolBackend, BluetoothBackendException
 import paho.mqtt.client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
 import sdnotify
 from signal import signal, SIGPIPE, SIG_DFL
 signal(SIGPIPE,SIG_DFL)
@@ -73,7 +73,7 @@ def clean_identifier(name):
     return clean
 
 # Eclipse Paho callbacks - http://www.eclipse.org/paho/clients/python/docs/#callbacks
-def on_connect(client, userdata, flags, rc):
+def on_connect(client, userdata, flags, rc, properties=None):
     if rc == 0:
         print_line('MQTT connection established', console=True, sd_notify=True)
         print()
@@ -83,7 +83,7 @@ def on_connect(client, userdata, flags, rc):
         os._exit(1)
 
 
-def on_publish(client, userdata, mid):
+def on_publish(client, userdata, mid, reason_code=None, properties=None):
     #print_line('Data successfully published.')
     pass
 
@@ -134,7 +134,7 @@ print_line('Configuration accepted', console=False, sd_notify=True)
 # MQTT connection
 if reporting_mode in ['mqtt-json', 'mqtt-smarthome', 'homeassistant-mqtt', 'thingsboard-json', 'wirenboard-mqtt']:
     print_line('Connecting to MQTT broker ...')
-    mqtt_client = mqtt.Client()
+    mqtt_client = mqtt.Client(CallbackAPIVersion.VERSION2)
     mqtt_client.on_connect = on_connect
     mqtt_client.on_publish = on_publish
     if reporting_mode == 'mqtt-json':
@@ -193,7 +193,7 @@ for [name, mac] in config['Sensors'].items():
     print('Name:          "{}"'.format(name_pretty))
     # print_line('Attempting initial connection to Mi Flora sensor "{}" ({})'.format(name_pretty, mac), console=False, sd_notify=True)
 
-    flora_poller = MiFloraPoller(mac=mac, backend=BluepyBackend, cache_timeout=miflora_cache_timeout, adapter=used_adapter)
+    flora_poller = MiFloraPoller(mac=mac, backend=GatttoolBackend, cache_timeout=miflora_cache_timeout, adapter=used_adapter)
     flora['poller'] = flora_poller
     flora['name_pretty'] = name_pretty
     flora['mac'] = flora_poller._mac
@@ -206,7 +206,7 @@ for [name, mac] in config['Sensors'].items():
         flora_poller.fill_cache()
         flora_poller.parameter_value(MI_LIGHT)
         flora['firmware'] = flora_poller.firmware_version()
-    except (IOError, BluetoothBackendException, BTLEException, RuntimeError, BrokenPipeError) as e:
+    except (IOError, BluetoothBackendException, RuntimeError, BrokenPipeError) as e:
         print_line('Initial connection to Mi Flora sensor "{}" ({}) failed due to exception: {}'.format(name_pretty, mac, e), error=True, sd_notify=True)
     else:
         print('Internal name: "{}"'.format(name_clean))
@@ -237,7 +237,7 @@ elif reporting_mode == 'mqtt-homie':
 
     for [flora_name, flora] in flores.items():
         print_line('Connecting to MQTT broker for "{}" ...'.format(flora['name_pretty']))
-        mqtt_client[flora_name.lower()] = mqtt.Client(flora_name.lower())
+        mqtt_client[flora_name.lower()] = mqtt.Client(CallbackAPIVersion.VERSION2, client_id=flora_name.lower())
         mqtt_client[flora_name.lower()].on_connect = on_connect
         mqtt_client[flora_name.lower()].on_publish = on_publish
         mqtt_client[flora_name.lower()].will_set('{}/{}/$state'.format(base_topic, flora_name.lower()), payload='disconnected', retain=True)
@@ -399,7 +399,7 @@ while True:
             try:
                 flora['poller'].fill_cache()
                 flora['poller'].parameter_value(MI_LIGHT)
-            except (IOError, BluetoothBackendException, BTLEException, RuntimeError, BrokenPipeError) as e:
+            except (IOError, BluetoothBackendException, RuntimeError, BrokenPipeError) as e:
                 attempts -= 1
                 if attempts > 0:
                     if len(str(e)) > 0:
