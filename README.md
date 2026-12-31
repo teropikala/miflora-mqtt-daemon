@@ -63,14 +63,18 @@ On a modern Linux system just a few steps are needed to get the daemon working.
 The following example shows the installation under Debian/Raspbian below the `/opt` directory:
 
 ```shell
-sudo apt install git python3 python3-pip bluetooth bluez
+sudo apt install git python3 python3-venv bluetooth bluez
 ```
 ```shell
 git clone https://github.com/ThomDietrich/miflora-mqtt-daemon.git /opt/miflora-mqtt-daemon
 
 cd /opt/miflora-mqtt-daemon
-sudo pip3 install -r requirements.txt
+sudo python3 -m venv /opt/miflora-mqtt-daemon/venv
+sudo /opt/miflora-mqtt-daemon/venv/bin/pip install -r requirements.txt
 ```
+
+The dependencies are installed into a virtual environment in `/opt/miflora-mqtt-daemon/venv`, so they stay separate from the system Python.
+All commands below use the venv's Python interpreter.
 
 The daemon depends on `gatttool`, an external tool provided by the package `bluez` installed just now.
 Make sure gatttool is available on your system by executing the command once:
@@ -115,7 +119,7 @@ Some configuration options can be set via environment variables, see `config.ini
 A first test run is as easy as:
 
 ```shell
-python3 /opt/miflora-mqtt-daemon/miflora-mqtt-daemon.py
+/opt/miflora-mqtt-daemon/venv/bin/python3 /opt/miflora-mqtt-daemon/miflora-mqtt-daemon.py
 ```
 
 With a correct configuration the result should look similar to the the screencap above.
@@ -124,7 +128,7 @@ Pay attention to communication errors due to distance related weak Bluetooth con
 Using the command line argument `--config`, a directory where to read the config.ini file from can be specified, e.g.
 
 ```shell
-python3 /opt/miflora-mqtt-daemon/miflora-mqtt-daemon.py --config /opt/miflora-config
+/opt/miflora-mqtt-daemon/venv/bin/python3 /opt/miflora-mqtt-daemon/miflora-mqtt-daemon.py --config /opt/miflora-config
 ```
 
 ### Continuous Daemon/Service
