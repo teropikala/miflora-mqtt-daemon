@@ -182,7 +182,7 @@ docker image prune
 
 ## Troubleshooting Bluetooth
 
-The daemon reads sensors through `gatttool` (from BlueZ). If a sensor fails, the daemon logs only `Exit read_ble, no data`, because the underlying `gatttool` error text is not passed on. Run `gatttool` by hand to see the real error:
+The daemon reads sensors through `gatttool` (from BlueZ). If a sensor fails, the daemon logs only `Exit read_ble, no data`, because the underlying `gatttool` error text is not passed on. Run `gatttool` by hand to see the real error, replacing sample Bluetooth address with your own:
 
 ```shell
 gatttool --device=C4:7C:8D:6D:97:B6 --addr-type=public --char-read -a 0x0038 --adapter=hci0; echo "exit=$?"
